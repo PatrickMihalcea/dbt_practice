@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: tpch
+    description: "Databricks built-in TPC-H sample dataset (Shares received > samples > tpch)"
+    database: samples
+    schema: tpch
+    tables:
+      - name: customer
+      - name: orders
+      - name: lineitem
+      - name: nation
+      - name: region

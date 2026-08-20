@@ -1,0 +1,61 @@
+bundle:
+  name: dbt_practice
+
+variables:
+  warehouse_id:
+    description: >
+      SQL warehouse dbt should run its compiled queries against.
+      Find it in Databricks: SQL Warehouses -> your warehouse -> Connection
+      details -> HTTP Path. It's the last path segment, e.g. the http_path
+      "/sql/1.0/warehouses/abc123def456" means the warehouse_id is
+      "abc123def456" -- the same warehouse behind your DBT_DATABRICKS_HTTP_PATH.
+  catalog:
+    description: >
+      Unity Catalog catalog to build into. Same value as your
+      DBT_DATABRICKS_CATALOG env var.
+  schema:
+    description: >
+      Default/fallback schema for the generated dbt profile. Same value as
+      your DBT_DATABRICKS_SCHEMA env var. Individual models still land in
+      bronze/silver/gold per dbt_project.yml's per-folder +schema config.
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+resources:
+  jobs:
+    dbt_practice_medallion_build:
+      name: "dbt_practice - medallion build (bronze -> silver -> gold)"
+
+      tasks:
+        - task_key: build
+          dbt_task:
+            project_directory: .
+            commands:
+              - "dbt deps"
+              - "dbt build"
+            catalog: ${var.catalog}
+            schema: ${var.schema}
+            warehouse_id: ${var.warehouse_id}
+          environment_key: default
+
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+            dependencies:
+              - "dbt-databricks>=1.10.0,<2.0.0"
+
+      # Defined but paused -- trigger runs yourself with `databricks bundle run`
+      # while you're still testing. Flip pause_status to UNPAUSED (and pick a
+      # real cadence) once you trust the build.
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"
+        timezone_id: "UTC"
+        pause_status: PAUSED
+
+      email_notifications:
+        on_failure:
+          - patrick.mihalcea@electricmind.com
